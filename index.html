@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday! ✨</title>
+    <style>
+        @import url('https://googleapis.com');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #05010a;
+            color: #fff;
+            font-family: 'Montserrat', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Canvas nền chữ rơi kiểu Matrix */
+        #matrixCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Màn hình chờ hộp quà lúc mới mở web */
+        #giftScreen {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            cursor: pointer;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .gift-box {
+            font-size: 90px;
+            animation: shake 1.2s infinite;
+            filter: drop-shadow(0 0 25px #ff2a85);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-10deg) scale(1.1); }
+            50% { transform: rotate(10deg) scale(1.1); }
+            75% { transform: rotate(-5deg) scale(1.05); }
+        }
+
+        .tap-text {
+            margin-top: 15px;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            color: #ff85b3;
+            text-transform: uppercase;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* Nội dung chính sau khi mở quà */
+        #mainContent {
+            position: relative;
+            z-index: 5;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            width: 90%;
+            max-width: 450px;
+            background: rgba(15, 5, 25, 0.75);
+            backdrop-filter: blur(10px);
+            padding: 30px 20px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 42, 133, 0.4);
+            box-shadow: 0 0 40px rgba(255, 42, 133, 0.3);
+            animation: zoomIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Khung ảnh tự động chuyển */
+        .photo-box {
+            width: 190px;
+            height: 230px;
+            border-radius: 16px;
+            padding: 5px;
+            background: linear-gradient(45deg, #ff2a85, #ffde59, #00f2fe);
+            box-shadow: 0 0 25px rgba(255, 42, 133, 0.7);
+            margin-bottom: 18px;
+            position: relative;
+        }
+
+        .photo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.8rem;
+            background: linear-gradient(to right, #ff7eb3, #ffde59);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 126, 179, 0.3);
+        }
+
+        .wish-text {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #f8e8f8;
+            min-height: 85px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Nền chữ rơi -->
+    <canvas id="matrixCanvas"></canvas>
+
+    <!-- Bước 1: Hộp quà bí mật -->
+    <div id="giftScreen" onclick="openGift()">
+        <div class="gift-box">🎁</div>
+        <div class="tap-text">Chạm vào hộp quà để mở</div>
+    </div>
+
+    <!-- Bước 2: Thiệp sinh nhật & Ảnh -->
+    <div id="mainContent">
+        <div class="photo-box">
+            <img id="slideImage" src="anh1.jpg" alt="Kỷ niệm">
+        </div>
+        <h1>Happy Birthday Bảo Trân iuu!</h1>
+        <div class="wish-text" id="typewriter"></div>
+    </div>
+
+    <!-- Nhạc nền -->
+    <audio id="bgMusic" loop>
+        <source src="https://wikimedia.org" type="audio/ogg">
+    </audio>
+
+    <script>
+        // 1. DANH SÁCH ẢNH CỦA BẠN (Tải các ảnh lên GitHub với tên tương ứng)
+        const images = [
+            "anh1.jpg",
+            "anh2.jpg",
+            "anh3.jpg"
+        ];
+        let currentImg = 0;
+
+        // 2. LỜI CHÚC CHẠY CHỮ
+        const wish = "Chúc mừng sinh nhật Btran iu! Nanh chúc Btran tủi mới luôn đáng iu, xinh đẹp, rạng rỡ, gặp thiệt nhiều may mắn mọi điều ước đều trở thành hiện thực nheeee! 💖🎂✨";
+        let charIndex = 0;
+
+        function openGift() {
+            // Phát nhạc
+            const music = document.getElementById("bgMusic");
+            music.play().catch(() => {});
+
+            // Ẩn hộp quà, hiện thiệp chính
+            const giftScreen = document.getElementById("giftScreen");
+            giftScreen.style.opacity = "0";
+            giftScreen.style.transform = "scale(1.5)";
+            
+            setTimeout(() => {
+                giftScreen.style.display = "none";
+                document.getElementById("mainContent").style.display = "flex";
+                typeWriter();
+                startSlideshow();
+            }, 500);
+        }
+
+        function typeWriter() {
+            if (charIndex < wish.length) {
+                document.getElementById("typewriter").innerHTML += wish.charAt(charIndex);
+                charIndex++;
+                setTimeout(typeWriter, 45);
+            }
+        }
+
+        function startSlideshow() {
+            if (images.length <= 1) return;
+            setInterval(() => {
+                const imgEl = document.getElementById("slideImage");
+                imgEl.style.opacity = 0;
+                setTimeout(() => {
+                    currentImg = (currentImg + 1) % images.length;
+                    imgEl.src = images[currentImg];
+                    imgEl.style.opacity = 1;
+                }, 500);
+            }, 3000); // Đổi ảnh mỗi 3 giây
+        }
+
+        // 3. HIỆU ỨNG CHỮ RƠI HAPPY BIRTHDAY KIỂU TIKTOK
+        const canvas = document.getElementById("matrixCanvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const letters = "HAPPY BIRTHDAY 🎂✨💖 ";
+        const fontSize = 16;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(5, 1, 10, 0.08)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#ff2a85"; // Màu chữ hồng neon
+            ctx.font = fontSize + "px monospace";
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters[Math.floor(Math.random() * letters.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(drawMatrix, 45);
+
+        window.addEventListener("resize", () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
